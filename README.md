@@ -39,6 +39,12 @@ The function accepts a number or a reference to a single numeric cell. Blank cel
 3. Next to **Manage**, choose **Excel Add-ins**, then select **Go**.
 4. Select **Browse**, open `SpellNumber.xlam`, check **SpellNumber**, and select **OK**.
 
+## Install in desktop Excel for Mac
+
+1. Save `SpellNumber.xlam` in a folder where you plan to keep it.
+2. In Excel, open **Tools → Excel Add-ins**, select **Browse**, and open `SpellNumber.xlam`.
+3. Check **SpellNumber**, then select **OK**.
+
 The add-in uses VBA. [Microsoft's guide to custom Excel functions](https://support.microsoft.com/en-us/excel/create-custom-functions-in-excel) covers loading `.xlam` files.
 
 ## Build from source

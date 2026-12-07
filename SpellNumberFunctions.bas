@@ -9,10 +9,9 @@ Public Function SpellNumber(ByVal Amount As Variant, _
     Const WholeLimit As Double = 1000000000000000#
     Dim value As Variant
     Dim source As Range
-    Dim magnitude As Variant
-    Dim hundredths As Variant
-    Dim whole As Variant
-    Dim cents As Long
+    Dim magnitude As Double
+    Dim roundedAmount As Double
+    Dim cents As String
     Dim words As String
     Dim labelText As String
     Dim fraction As String
@@ -47,7 +46,8 @@ Public Function SpellNumber(ByVal Amount As Variant, _
             End If
             Exit Function
         Case vbByte, vbInteger, vbLong, vbSingle, vbDouble, vbCurrency, vbDecimal
-            If Abs(CDbl(value)) >= WholeLimit Then
+            magnitude = Abs(CDbl(value))
+            If magnitude >= WholeLimit Then
                 SpellNumber = CVErr(xlErrNum)
                 Exit Function
             End If
@@ -56,23 +56,22 @@ Public Function SpellNumber(ByVal Amount As Variant, _
             Exit Function
     End Select
 
-    ' Work in decimal hundredths and round halves away from zero.
-    magnitude = Abs(CDec(value))
-    hundredths = Fix(magnitude * CDec(100) + CDec(0.5))
-    whole = Fix(hundredths / CDec(100))
-    If whole >= WholeLimit Then
+    ' Use Excel's ROUND to round half cents away from zero on Windows and Mac.
+    roundedAmount = Application.WorksheetFunction.Round(magnitude, 2)
+    If roundedAmount >= WholeLimit Then
         SpellNumber = CVErr(xlErrNum)
         Exit Function
     End If
 
-    cents = CLng(hundredths - whole * CDec(100))
-    words = WholeNumberWords(Format$(whole, "0"))
-    If value < 0 And hundredths > 0 Then words = "Negative " & words
+    ' Read the last two digits without subtracting a large whole amount.
+    cents = Right$(Format$(roundedAmount, "0.00"), 2)
+    words = WholeNumberWords(Format$(Fix(roundedAmount), "0"))
+    If value < 0 And roundedAmount > 0 Then words = "Negative " & words
     labelText = Trim$(Text)
     If Len(labelText) > 0 Then labelText = " " & labelText
 
-    If IncludeCents And cents > 0 Then
-        fraction = " & " & Format$(cents, "00") & "/100"
+    If IncludeCents And cents <> "00" Then
+        fraction = " & " & cents & "/100"
     End If
 
     Select Case FormatOption
