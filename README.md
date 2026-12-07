@@ -1,11 +1,11 @@
-## Demo on Excel
-![Demo animation](assets/SpellNumberDemo.gif)
-
 # SpellNumber for Excel
 
 SpellNumber is a desktop Excel add-in that writes numeric amounts in English and shows a fraction when the rounded amount includes cents.
 
-Enter `7,456,788.45` as a number in A1, then enter `=SPELLNUMBER(A1)` in another cell. Excel returns **Seven Million Four Hundred Fifty Six Thousand Seven Hundred Eighty Eight & 45/100**.
+## Demo
+![Demo animation](assets/SpellNumberDemo.gif)
+
+Enter ` 82,345,678.98 ` as a number in A1, then enter `=SPELLNUMBER(A1)` in another cell. Excel returns **Eighty Two Million Three Hundred Forty Five Thousand Six Hundred Seventy Eight & 98/100**.
 
 | Amount | Result |
 | --- | --- |
