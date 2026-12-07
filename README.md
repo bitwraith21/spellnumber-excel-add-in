@@ -1,3 +1,6 @@
+## Demo on Excel
+![Demo animation](assets/SpellNumberDemo.gif)
+
 # SpellNumber for Excel
 
 SpellNumber is a desktop Excel add-in that writes numeric amounts in English and shows a fraction when the rounded amount includes cents.
