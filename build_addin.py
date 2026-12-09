@@ -25,8 +25,12 @@ from ms_ovba.vbaProject import VbaProject
 from ms_ovba_compression.ms_ovba import MsOvba
 from olefile import OleFileIO
 
+from donation_panel import PANEL_PARTS, QR_PART
 
-SOURCE_PATH = Path(__file__).resolve().parent / "SpellNumberFunctions.bas"
+ROOT = Path(__file__).resolve().parent
+SOURCE_PATHS = (ROOT / "SpellNumberFunctions.bas", ROOT / "DonationReminder.bas")
+EVENTS_PATH = ROOT / "ThisWorkbook.events.vba"
+QR_PATH = ROOT / "assets" / "instapay-qr.png"
 COPY_TOKEN_LAYOUT = MsOvba.copytoken_help
 SPREADSHEET = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 PACKAGE = "http://schemas.openxmlformats.org/package/2006"
@@ -38,8 +42,11 @@ PARTS = {
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Default Extension="bin" ContentType="application/vnd.ms-office.vbaProject"/>
+  <Default Extension="png" ContentType="image/png"/>
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.ms-excel.addin.macroEnabled.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="{CONTENT}.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="{CONTENT}.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/drawings/drawing1.xml" ContentType="{CONTENT}.drawing+xml"/>
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
 </Types>""",
     "_rels/.rels": f"""<Relationships xmlns="{PACKAGE}/relationships">
@@ -53,16 +60,14 @@ PARTS = {
     "xl/workbook.xml": f"""<workbook xmlns="{SPREADSHEET}" xmlns:r="{OFFICE}/relationships">
   <workbookPr codeName="ThisWorkbook"/>
   <bookViews><workbookView visibility="veryHidden"/></bookViews>
-  <sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets>
+  <sheets><sheet name="Support SpellNumber" sheetId="1" r:id="rId1"/></sheets>
 </workbook>""",
     "xl/_rels/workbook.xml.rels": f"""<Relationships xmlns="{PACKAGE}/relationships">
   <Relationship Id="rId1" Type="{OFFICE}/relationships/worksheet" Target="worksheets/sheet1.xml"/>
   <Relationship Id="rId2" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProject" Target="vbaProject.bin"/>
+  <Relationship Id="rId3" Type="{OFFICE}/relationships/styles" Target="styles.xml"/>
 </Relationships>""",
-    "xl/worksheets/sheet1.xml": f"""<worksheet xmlns="{SPREADSHEET}">
-  <sheetPr codeName="Sheet1"/>
-  <sheetData/>
-</worksheet>""",
+    **PANEL_PARTS,
 }
 
 
@@ -96,13 +101,17 @@ def compile_project() -> bytes:
         module.add_file(filename)
         module.add_guid(UUID(class_id))
         module.normalize_file()
+        if name == "ThisWorkbook":
+            with Path(f"{filename}.new").open("a", encoding="ascii", newline="\r\n") as source:
+                source.write("\n" + EVENTS_PATH.read_text(encoding="ascii"))
         project.add_module(module)
 
-    module = StdModule(SOURCE_PATH.stem)
-    copyfile(SOURCE_PATH, SOURCE_PATH.name)
-    module.add_file(SOURCE_PATH.name)
-    module.normalize_file()
-    project.add_module(module)
+    for source_path in SOURCE_PATHS:
+        module = StdModule(source_path.stem)
+        copyfile(source_path, source_path.name)
+        module.add_file(source_path.name)
+        module.normalize_file()
+        project.add_module(module)
 
     automation = LibidReference(
         UUID("00020430-0000-0000-C000-000000000046"),
@@ -138,17 +147,21 @@ def verify_addin(path: Path) -> None:
             raise ValueError("The add-in contains a damaged ZIP member.")
         for part in PARTS:
             ElementTree.fromstring(archive.read(part))
+        if archive.read(QR_PART) != QR_PATH.read_bytes():
+            raise ValueError("The packaged QR image differs from the source.")
         project_bytes = archive.read("xl/vbaProject.bin")
 
     with OleFileIO(BytesIO(project_bytes)) as project:
         for part in ("PROJECT", "PROJECTwm", "VBA/dir", "VBA/Sheet1", "VBA/ThisWorkbook"):
             if not project.exists(part):
                 raise ValueError(f"Missing VBA project stream: {part}")
-        module = project.openstream(["VBA", SOURCE_PATH.stem]).read()
-    actual = unpack_source(module).splitlines()
-    expected = SOURCE_PATH.read_text(encoding="ascii").splitlines()
-    if actual != expected:
-        raise ValueError("The packaged VBA module differs from its source.")
+        for source_path in SOURCE_PATHS:
+            module = project.openstream(["VBA", source_path.stem]).read()
+            if unpack_source(module).splitlines() != source_path.read_text(encoding="ascii").splitlines():
+                raise ValueError(f"The packaged VBA module differs from {source_path.name}.")
+        workbook_module = unpack_source(project.openstream(["VBA", "ThisWorkbook"]).read())
+        if not workbook_module.rstrip().endswith(EVENTS_PATH.read_text(encoding="ascii").replace("\n", "\r\n").rstrip()):
+            raise ValueError("The packaged workbook events differ from their source.")
 
 
 def main() -> None:
@@ -165,6 +178,7 @@ def main() -> None:
             for path, xml in PARTS.items():
                 archive.writestr(path, XML + xml)
             archive.writestr("xl/vbaProject.bin", project)
+            archive.write(QR_PATH, QR_PART)
         verify_addin(candidate)
         candidate.replace(output)
     print(f"Built and inspected {output}")

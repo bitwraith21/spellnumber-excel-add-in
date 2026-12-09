@@ -5,6 +5,10 @@ SpellNumber is a desktop Excel add-in that writes numeric amounts in English and
 ## Demo
 ![Demo animation](assets/SpellNumberDemo.gif)
 
+# Support the project if it helps you
+[<img src="assets/kofi6.webp" alt="Support this project" width="200">](https://ko-fi.com/bitwraith21)
+[<img src="assets/instapay-qr.png" alt="Support this project" width="200">](https://ko-fi.com/bitwraith21)
+
 Enter ` 82,345,678.98 ` as a number in A1, then enter `=SPELLNUMBER(A1)` in another cell. Excel returns **Eighty Two Million Three Hundred Forty Five Thousand Six Hundred Seventy Eight & 98/100**.
 
 | Amount | Result |
@@ -47,6 +51,12 @@ The function accepts a number or a reference to a single numeric cell. Blank cel
 
 The add-in uses VBA. [Microsoft's guide to custom Excel functions](https://support.microsoft.com/en-us/excel/create-custom-functions-in-excel) covers loading `.xlam` files.
 
+## Donation reminder
+
+While desktop Excel is open and the add-in is loaded, the reminder can appear at 9:00 a.m. and 3:00 p.m. in the computer's local time. If Excel opens during 9:00 a.m.–noon or 3:00–6:00 p.m., it can show the current slot once. Close the reminder window to dismiss it.
+
+The window includes a link to Ko-fi and a QR code for donations through InstaPay-compatible banking apps.
+
 ## Build from source
 
 Use Python 3.11 or later.
@@ -56,4 +66,4 @@ python -m pip install -r requirements.txt
 python build_addin.py
 ```
 
-The builder writes `dist/SpellNumber.xlam` and checks that its embedded VBA matches `SpellNumberFunctions.bas`. To use the Excel editor, import `SpellNumberFunctions.bas` into a blank VBA project and save the workbook as an Excel Add-in (`.xlam`).
+The builder writes `dist/SpellNumber.xlam` with the formula, reminder window, and embedded QR. It checks that the packaged VBA and QR match the source files. To use the formula by itself in the Excel editor, import `SpellNumberFunctions.bas` into a blank VBA project and save the workbook as an Excel Add-in (`.xlam`).
